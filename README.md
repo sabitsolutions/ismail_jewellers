@@ -45,3 +45,6 @@ Then upload the updated `share/` folder. Until the real domain is set, previews 
 4. Confirm purity or certification wording with the owner before adding any claim.
 
 See `DEPLOYMENT.md` for hosting steps.
+
+## If a change does not show on the live site
+GitHub Pages and browsers keep old copies for a few minutes. In `index.html` the CSS and JS links end with `?v=...`. Change that value (any new text) when you update files, so visitors always get the new version. Also check the file on GitHub itself: open `js/products.js` and confirm it contains the new text.

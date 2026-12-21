@@ -13,6 +13,7 @@ const CONFIG = {
   instagram: "",                                  // e.g. "https://instagram.com/yourshop"
   mapsEmbed: "",                                  // optional: verified Google Maps embed URL
   siteUrl: "",                                    // set to "https://yourdomain.com/" once hosted (end with /)
+  gstPercent: 3,                                  // tax used in the price estimate
   liveRates: true,                                // live approximate rate line (hidden automatically when you fill in rates below)
   goldAddPerGram: 1500,                           // rupees added per gram (24K) on top of the international gold price converted to rupees
   silverAddPerGram: 0,                            // rupees added per gram on silver (0 = none)

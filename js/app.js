@@ -12,6 +12,22 @@ const phoneOk = n => /^\d{10,15}$/.test(n);
 const baseDir = () => CONFIG.siteUrl || (location.origin + location.pathname.replace(/[^/]*$/, ""));
 const itemUrl = id => baseDir() + "share/" + encodeURIComponent(id) + ".html";
 const picked = [];
+let LIVE = null;   // { g24, s } rupees per gram, set when the live rate loads
+const money = n => "₹" + Math.round(n).toLocaleString("en-IN");
+function purityFactor(p) {
+  const k = /(\d+)\s*K/i.exec(p.purity || ""); if (k) return k[1] / 24;
+  const n = /(\d{3})/.exec(p.purity || ""); return n ? n[1] / 1000 : 0;
+}
+function estimate(p) {
+  if (!LIVE || !p.netWeight || !purityFactor(p)) return null;
+  const rate = (p.category === "Silver" ? LIVE.s : LIVE.g24) * purityFactor(p);
+  const metal = rate * p.netWeight, m = String(p.making || "");
+  let making = 0;
+  if (m.includes("%")) making = metal * parseFloat(m) / 100;
+  else if (/\/g/i.test(m)) making = parseFloat(m.replace(/[^\d.]/g, "")) * p.netWeight;
+  const gst = (metal + making) * (CONFIG.gstPercent || 0) / 100;
+  return { metal, making, gst, total: metal + making + gst };
+}
 
 function waLink(text) {
   if (!phoneOk(CONFIG.whatsapp)) return "#";
@@ -20,6 +36,7 @@ function waLink(text) {
 function productMessage(p) {
   return `Hello ${CONFIG.name}, I would like to enquire about this piece:\n` +
     `SKU: ${p.id}\nProduct: ${p.name}\nApprox. weight: ${p.weight}\n` +
+    (p.purity ? `Purity: ${p.purity}\n` : "") + (p.making ? `Making charges: ${p.making}\n` : "") +
     `Please share today's gold/silver rate, purity details, making charges and availability.\n` +
     `Design link: ${itemUrl(p.id)}`;
 }
@@ -63,9 +80,10 @@ async function renderLive() {
       try { sessionStorage.setItem("ij-live", JSON.stringify(c)); } catch (e) {}
     }
     if (![c.g, c.s, c.inr].every(n => n > 0)) throw new Error("bad data");
-    const OZ = 31.1035, f = n => "₹" + Math.round(n).toLocaleString("en-IN");
+    const OZ = 31.1035, f = money;
     const spotG = c.g * c.inr / OZ, addG = CONFIG.goldAddPerGram || 0;
     const g24 = spotG + addG, s = c.s * c.inr / OZ + (CONFIG.silverAddPerGram || 0);
+    LIVE = { g24, s }; if (!$("#lb").hidden) fillLb();
     el.textContent = "";
     [["Gold 24K", f(g24)], ["Gold 22K", f(g24 * 22 / 24)], ["Silver", f(s)]].forEach(([k, v]) => {
       const p = document.createElement("span"); p.className = "pill";
@@ -144,11 +162,13 @@ function renderGrid() {
     const body = document.createElement("div"); body.className = "card-b";
     const h = document.createElement("h3"); h.textContent = p.name;
     const m = document.createElement("p"); m.className = "meta"; m.textContent = `${p.id} · ${p.category} · ${p.weight}`;
+    const m2 = document.createElement("p"); m2.className = "meta spec-line";
+    m2.textContent = [p.purity, p.netWeight && "Net " + p.netWeight + "g", p.making && "Making " + p.making].filter(Boolean).join(" · ");
     const wa = document.createElement("a"); wa.className = "btn btn-gold"; wa.textContent = "Ask on WhatsApp";
     wa.href = waLink(productMessage(p)); wa.target = "_blank"; wa.rel = "noopener noreferrer";
     const add = document.createElement("button"); add.type = "button"; add.className = "btn btn-line add";
     add.dataset.id = p.id; add.addEventListener("click", () => togglePick(p));
-    body.append(h, m, wa, add); card.append(ph, body); grid.appendChild(card);
+    body.append(h, m, m2, wa, add); card.append(ph, body); grid.appendChild(card);
   });
   renderPick();
   $("#empty").hidden = state.list.length > 0;
@@ -165,6 +185,23 @@ function fillLb() {
   $("#lb-name").textContent = p.name;
   $("#lb-meta").textContent = `SKU ${p.id} · ${p.category} · Approx. ${p.weight}`;
   $("#lb-wa").href = waLink(productMessage(p));
+  const dl = $("#lb-d"); dl.textContent = "";
+  [["Purity", p.purity], ["Gross weight (approx.)", p.weight], ["Net weight", p.netWeight && p.netWeight + " g"], ["Stones", p.stone],
+   ["Making charges", p.making], ["Size", p.size], ["Hallmark", p.hallmark]].forEach(([k, v]) => {
+    if (!v) return; const dt = document.createElement("dt"), dd = document.createElement("dd");
+    dt.textContent = k; dd.textContent = v; dl.append(dt, dd);
+  });
+  $("#lb-sample").hidden = !p.sample;
+  const box = $("#lb-est"), e = estimate(p); box.textContent = "";
+  box.hidden = !e;
+  if (e) {
+    const t = document.createElement("h4"); t.textContent = "Approximate price"; box.appendChild(t);
+    [["Metal value", e.metal], ["Making charges", e.making], [`GST ${CONFIG.gstPercent || 0}%`, e.gst], ["Estimated total", e.total]].forEach(([k, v], i) => {
+      const r = document.createElement("p"); if (i === 3) r.className = "tot";
+      const a1 = document.createElement("span"), b1 = document.createElement("span"); a1.textContent = k; b1.textContent = money(v); r.append(a1, b1); box.appendChild(r);
+    });
+    const n = document.createElement("small"); n.textContent = "Estimate only. Stones and other charges are extra. The shop confirms the final price."; box.appendChild(n);
+  }
   history.replaceState(null, "", "?item=" + encodeURIComponent(p.id));
 }
 function openLb(id) {

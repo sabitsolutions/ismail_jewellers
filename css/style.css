@@ -313,3 +313,15 @@ address strong{color:var(--mar);font-family:var(--serif);font-size:1.2rem}
 .pill{display:inline-block;margin:2px 6px;padding:6px 16px;background:#fff;border:1px solid #B89146;border-radius:30px;font:600 1.05rem var(--serif);color:var(--mar)}
 .pill i{font:500 .78rem var(--sans);font-style:normal;color:#7a6a45;margin-right:4px;letter-spacing:.04em}
 .rates.live small{margin-top:6px}
+
+/* ---- product details ---- */
+.card .spec-line{color:var(--mar);font-weight:500;font-size:.85rem}
+.spec{display:grid;grid-template-columns:auto 1fr;gap:6px 16px;margin:12px 0;font-size:.92rem}
+.spec dt{color:#7a6a45}.spec dd{margin:0;font-weight:500;color:var(--tx)}
+.tag{display:inline-block;background:#F0E6CF;color:var(--mar);font-size:.78rem;padding:2px 10px;border:1px solid #d9c28a;margin:6px 0 0}
+.est{background:#FBF5E4;border:1px solid #d9c28a;padding:12px 14px;margin:12px 0}
+.est h4{margin:0 0 6px;font:600 1rem var(--serif);color:var(--mar)}
+.est p{display:flex;justify-content:space-between;margin:2px 0;font-size:.92rem}
+.est .tot{border-top:1px solid #d9c28a;margin-top:6px;padding-top:6px;font-weight:700;color:var(--mar);font-size:1.02rem}
+.est small{display:block;color:#7a6a45;margin-top:6px;font-size:.75rem;line-height:1.4}
+.lb-info{max-height:94vh;overflow:auto}
